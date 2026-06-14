@@ -1,0 +1,49 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: omnico
+    restart: unless-stopped
+    working_dir: /var/www
+    volumes:
+      - .:/var/www
+    networks:
+      - omnico-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: omnico-nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/var/www
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - omnico-network
+
+  mysql:
+    image: mysql:8.0
+    container_name: omnico-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: omnico
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_PASSWORD: secret
+      MYSQL_USER: omnico_user
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - omnico-network
+
+networks:
+  omnico-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
